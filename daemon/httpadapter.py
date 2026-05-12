@@ -121,46 +121,46 @@ class HttpAdapter:
         conn.sendall(response)
         conn.close()
 
+    # 
+    
     async def handle_client_coroutine(self, reader, writer):
-        """
-        Handle an incoming client connection using stream reader writer asynchronously.
+     try:
+        addr = writer.get_extra_info('peername')
+        print(f"[HttpAdapter] Coroutine connection from {addr}")
 
-        This method reads the request from the socket, prepares the request object,
-        invokes the appropriate route handler if available, builds the response,
-        and sends it back to the client.
+        data = await reader.read(65536)   
+        if not data:
+            return
 
-        :param conn (socket): The client socket connection.
-        :param addr (tuple): The client's address.
-        :param routes (dict): The route mapping for dispatching requests.
-        """
-        # Request handler
+        msg = data.decode('utf-8')
+        
         req = self.request
-        # Response handler
+        req.prepare(msg, self.routes)   
+
+        route_key = (req.method, req.url) if hasattr(req, 'url') else None
+        handler = None
+        if route_key and route_key in self.routes:
+            handler = self.routes[route_key]
+
+        if handler:
+            if inspect.iscoroutinefunction(handler):
+                result = await handler(headers=req.headers, body=req.body)
+            else:
+                result = handler(headers=req.headers, body=req.body)
+        else:
+            result = {"error": "Not Found"}
+
         resp = self.response
+        response_bytes = resp.build_response(req, result)   
 
-        print("[HttpAdapter] Invoke handle_client_coroutine connection {})".format(addr))
-        addr = writer.get_extra_info("peername")
-
-        # TODO Handle the request asynchronously
-        msg = await reader.read(1024)
-
-
-        req.prepare(msg.decode("utf-8"), routes={})
-
-        # Handle request hook
-        if req.hook:
-            #
-            # TODO: handle for App hook here
-            #
-            response = ""
-
-        # Build response
-        #print("[HttpAdapter] Start **ASYNC** build_response with type {}".format(type(req)))
-        response = resp.build_response(req)
-
-        # Send all the response asynchronously
-        writer.write(response)
+        writer.write(response_bytes)
         await writer.drain()
+
+     except Exception as e:
+        print(f"[Error] {e}")
+     finally:
+        writer.close()
+        await writer.wait_closed()
 
     @property
     def extract_cookies(self, req, resp):

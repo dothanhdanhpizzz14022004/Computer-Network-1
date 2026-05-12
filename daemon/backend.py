@@ -54,9 +54,9 @@ from .dictionary import CaseInsensitiveDict
 import selectors
 sel = selectors.DefaultSelector()
 
-mode_async = "callback"
-#mode_async = "coroutine"
-mode_async = "threading"
+# mode_async = "callback"
+mode_async = "coroutine"
+# mode_async = "threading"
 
 def handle_client(ip, port, conn, addr, routes):
     """
@@ -105,9 +105,9 @@ async def handle_client_coroutine(reader, writer):
     print("[Backend] Invoke handle_client_coroutine accepted connection from {}".format(addr))
 
     # Handle client in asynchronous mode
-    while True:
-          daemon = HttpAdapter(None, None, None, None, None)
-           await daemon.handle_client_coroutine(reader, writer)
+
+    daemon = HttpAdapter(None, None, None, None, None)
+    await daemon.handle_client_coroutine(reader, writer)
 
 async def async_server(ip="0.0.0.0", port=7000, routes={}):
     print("[Backend] async_server **ASYNC** listening on port {}".format(port))
@@ -195,11 +195,11 @@ def run_backend(ip, port, routes):
             else:
                # Baseline multi-thread implementation
                #client_thread = threading.Thread...
+               pass
 
 
     except socket.error as e:
-      print("Socket error: {}".format(e))
-
+           print("Socket error: {}".format(e))
 def create_backend(ip, port, routes={}):
     """
     Entry point for creating and running the backend server.
